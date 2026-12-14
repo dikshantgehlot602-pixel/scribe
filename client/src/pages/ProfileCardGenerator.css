@@ -1,0 +1,255 @@
+
+.profile-generator {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 40px 24px;
+  box-sizing: border-box;
+}
+
+.profile-generator__heading {
+  margin-bottom: 32px;
+}
+
+.profile-generator__heading h1 {
+  margin: 0 0 10px;
+  color: #111827;
+  font-size: 28px;
+}
+
+.profile-generator__heading p {
+  margin: 0;
+  color: #6b7280;
+  line-height: 1.6;
+}
+
+.profile-generator__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.profile-generator__form-section,
+.profile-generator__preview-section {
+  min-width: 0;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.profile-generator__form-section h2,
+.profile-generator__preview-section h2 {
+  margin: 0 0 24px;
+  color: #111827;
+  font-size: 19px;
+}
+
+.profile-generator__form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.profile-generator__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-generator__field label {
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-generator__field input {
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  outline: none;
+  color: #111827;
+  font-size: 14px;
+}
+
+.profile-generator__field input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.profile-generator__button {
+  width: 100%;
+  padding: 13px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-generator__button:hover {
+  background: #1d4ed8;
+}
+
+.profile-generator__success {
+  margin: 0;
+  color: #15803d;
+  font-size: 14px;
+}
+
+.profile-generator__preview {
+  min-width: 0;
+  padding: 12px;
+  background: #f9fafb;
+  border: 1px dashed #d1d5db;
+  border-radius: 10px;
+}
+
+.profile-generator__preview .profile-card {
+  margin: 0 auto;
+}
+
+@media (max-width: 768px) {
+  .profile-generator {
+    padding: 28px 16px;
+  }
+
+  .profile-generator__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .profile-generator__form-section,
+  .profile-generator__preview-section {
+    padding: 18px;
+  }
+}
+
+
+.profile-generator__share {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.profile-generator__share-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.profile-generator__share-result label {
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-generator__share-result input {
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  box-sizing: border-box;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  color: #374151;
+  font-size: 13px;
+}
+
+.profile-generator__copy-button {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #111827;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-generator__copy-button:hover {
+  background: #374151;
+}
+
+.profile-generator__share-result p {
+  margin: 0;
+  color: #15803d;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+
+/* Edge Case Test Results */
+
+.profile-generator__test-section {
+  margin-top: 40px;
+  padding: 24px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.profile-generator__test-section h2 {
+  margin: 0 0 10px;
+  color: #111827;
+  font-size: 20px;
+}
+
+.profile-generator__test-description {
+  margin: 0 0 20px;
+  color: #6b7280;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.profile-generator__table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.profile-generator__test-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+
+.profile-generator__test-table th,
+.profile-generator__test-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: top;
+}
+
+.profile-generator__test-table th {
+  background: #f9fafb;
+  color: #374151;
+  font-weight: 600;
+}
+
+.profile-generator__test-table td {
+  color: #4b5563;
+  line-height: 1.6;
+}
+
+.test-status {
+  color: #15803d;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .profile-generator__test-section {
+    padding: 16px;
+  }
+
+  .profile-generator__test-table {
+    min-width: 560px;
+  }
+}

@@ -7,6 +7,8 @@ import CreateNote from './pages/CreateNote';
 import EditNote from './pages/EditNote';
 import Toast from './components/Toast';
 import './App.css';
+import ProfileCardGenerator from './pages/ProfileCardGenerator';
+import ProfileCardView from './pages/ProfileCardView';
 
 // Main application component with routing
 const App = () => {
@@ -21,6 +23,15 @@ const App = () => {
                 <Route path="/" element={<NotesList />} />
                 <Route path="/notes/new" element={<CreateNote />} />
                 <Route path="/notes/:id/edit" element={<EditNote />} />
+                <Route
+                  path="/profile-card"
+                  element={<ProfileCardGenerator />}
+                />
+                <Route path="/profile-card" element={<ProfileCardGenerator />} />
+                <Route
+                  path="/profile-card/view"
+                  element={<ProfileCardView />}
+                />
               </Routes>
             </main>
             <Toast />

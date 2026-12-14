@@ -277,3 +277,59 @@ Through this project, I gained practical experience with:
 **Frontend:** React.js + Vite  
 **Backend:** Node.js + Express.js  
 **Database:** PostgreSQL
+
+
+---
+
+## Task 2 – Profile Card Generator
+
+### Overview
+
+Added a Profile Card Generator feature to the existing Scribe application.
+
+Users can enter their name, professional role, and profile link to generate a profile card with a live preview.
+
+### Features
+
+- Create a profile card using a name, role, and link.
+- Preview profile card changes live while editing.
+- Generate a shareable profile URL.
+- Copy the generated URL to share the profile.
+- Open shared profiles through a separate public route.
+- Handle long names and different language characters without breaking the card layout.
+- Hide the role section when the role field is empty.
+
+### How Sharing Works
+
+The application generates a URL using query parameters containing the profile name, role, and link.
+
+The shared profile is displayed on the `/profile-card/view` route.
+
+No account or login is required to view the shared profile. The application must be deployed with SPA route fallback configured for external users to access shared URLs.
+
+### Edge Case Testing
+
+The following test cases were performed:
+
+| Test Case | Result | Observed Behavior |
+|---|---|---|
+| 80-character name | Pass | Long name wraps without breaking the card layout. |
+| Blank role | Pass | Empty role section is hidden. |
+| Invalid link (`banana`) | Pass | Card handles the input without crashing. |
+| Devanagari name | Pass | Devanagari characters display correctly. |
+| Tamil name | Pass | Tamil characters display correctly. |
+
+### Technology Used
+
+- React
+- JavaScript
+- CSS
+- React Router
+
+### How to Access
+
+Open the Scribe application and navigate to:
+
+`/profile-card`
+
+Enter your information, preview the card, and generate a shareable URL.

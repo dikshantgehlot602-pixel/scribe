@@ -1,0 +1,40 @@
+
+.public-profile-page {
+  width: 100%;
+  min-height: 100vh;
+  padding: 50px 20px;
+  box-sizing: border-box;
+  background: #f9fafb;
+}
+
+.public-profile-page__heading {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.public-profile-page__heading h1 {
+  margin: 0 0 10px;
+  color: #111827;
+  font-size: 28px;
+}
+
+.public-profile-page__heading p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.public-profile-page .profile-card {
+  margin: 0 auto;
+}
+
+@media (max-width: 480px) {
+  .public-profile-page {
+    padding: 32px 16px;
+  }
+
+  .public-profile-page__heading h1 {
+    font-size: 23px;
+  }
+}
