@@ -1,3 +1,4 @@
+
 # Scribe – Full Stack Notes Application
 
 Scribe is a full-stack notes application that allows users to create, view, edit, and delete notes. It is built using React.js, Node.js, Express.js, and PostgreSQL.
@@ -91,11 +92,9 @@ Before running the project, make sure you have installed:
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/dikshantgehlot602-pixel/scribe.git
 cd scribe
 ```
-
-Replace `YOUR_GITHUB_REPOSITORY_URL` with your actual GitHub repository URL.
 
 ### 2. Install Backend Dependencies
 
@@ -278,18 +277,17 @@ Through this project, I gained practical experience with:
 **Backend:** Node.js + Express.js  
 **Database:** PostgreSQL
 
-
 ---
 
-## Task 2 – Profile Card Generator
+# Task 2 – Profile Card Generator
 
-### Overview
+## Overview
 
 Added a Profile Card Generator feature to the existing Scribe application.
 
 Users can enter their name, professional role, and profile link to generate a profile card with a live preview.
 
-### Features
+## Features
 
 - Create a profile card using a name, role, and link.
 - Preview profile card changes live while editing.
@@ -299,7 +297,7 @@ Users can enter their name, professional role, and profile link to generate a pr
 - Handle long names and different language characters without breaking the card layout.
 - Hide the role section when the role field is empty.
 
-### How Sharing Works
+## How Sharing Works
 
 The application generates a URL using query parameters containing the profile name, role, and link.
 
@@ -307,7 +305,7 @@ The shared profile is displayed on the `/profile-card/view` route.
 
 No account or login is required to view the shared profile. The application must be deployed with SPA route fallback configured for external users to access shared URLs.
 
-### Edge Case Testing
+## Edge Case Testing
 
 The following test cases were performed:
 
@@ -319,14 +317,14 @@ The following test cases were performed:
 | Devanagari name | Pass | Devanagari characters display correctly. |
 | Tamil name | Pass | Tamil characters display correctly. |
 
-### Technology Used
+## Technology Used
 
 - React
 - JavaScript
 - CSS
 - React Router
 
-### How to Access
+## How to Access
 
 Open the Scribe application and navigate to:
 
