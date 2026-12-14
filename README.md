@@ -331,3 +331,142 @@ Open the Scribe application and navigate to:
 `/profile-card`
 
 Enter your information, preview the card, and generate a shareable URL.
+
+
+---
+
+# Task 3 – Authentication & Note Ownership
+
+## Overview
+
+Added user authentication and note ownership functionality to the existing Scribe application.
+
+Users can create accounts, sign in, view their profile, and manage their own private notes.
+
+## Features
+
+- User registration with email and password.
+- Secure password hashing using bcryptjs.
+- User login with email and password.
+- Server-side session authentication using express-session.
+- Persistent login across page reloads and browser tab closures.
+- User profile page displaying the logged-in user's ID and email.
+- Logout functionality that destroys the server-side session.
+- Protected notes routes requiring authentication.
+- Each note is associated with its owner through `user_id`.
+- Users can only view, create, edit, and delete their own notes.
+- Generic login error message to avoid revealing whether an email or password is incorrect.
+
+## Authentication API Endpoints
+
+All authentication endpoints are available under `/api/auth`.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/signup` | Create a new account |
+| POST | `/api/auth/login` | Sign in and create a session |
+| GET | `/api/auth/me` | Get the currently authenticated user |
+| POST | `/api/auth/logout` | Destroy the current session |
+
+## Session Management
+
+Scribe uses `express-session` for server-side session management.
+
+- Session cookie name: `connect.sid` (default).
+- Session expiration: 24 hours.
+- Cookie settings: HTTP-only, SameSite=Lax.
+- Session data is stored using Express's default MemoryStore during development.
+- Closing the browser tab does not immediately destroy the session.
+- Restarting the backend server clears MemoryStore sessions, requiring users to sign in again.
+- Logging out destroys the server-side session and clears the session cookie.
+
+### Session Expiration Behavior
+
+The session cookie is configured in:
+
+`server/server.js`
+
+Inside the `app.use(session({...}))` configuration, the `cookie.maxAge` setting is:
+
+```javascript
+maxAge: 24 * 60 * 60 * 1000
+```
+
+This sets the session cookie lifetime to 24 hours.
+
+When a session expires or becomes invalid, protected API requests return HTTP 401 (Authentication Required). The frontend redirects unauthenticated users to the login page.
+
+**Server restart behavior:** The default MemoryStore is temporary and does not persist sessions after the backend process restarts.
+
+## Password Security
+
+- Passwords are hashed using `bcryptjs`.
+- Password hashing uses 12 salt rounds.
+- Plaintext passwords are never stored in the database.
+- Login verifies passwords using `bcrypt.compare()`.
+- Password hashes are not returned in API responses.
+- Passwords are not intentionally logged.
+
+## Note Ownership and Access Control
+
+The `notes` table includes a `user_id` column referencing the `users` table.
+
+Every notes API route is protected by the `requireAuth` middleware.
+
+Database queries filter notes using the authenticated user's ID.
+
+This ensures:
+- Users can only retrieve their own notes.
+- Users cannot edit another user's notes.
+- Users cannot delete another user's notes.
+- Unauthorized requests cannot access protected notes endpoints.
+
+When a note does not belong to the authenticated user, the API returns `404 Note not found`.
+
+## Database Tables
+
+### Users
+
+| Column | Description |
+|---|---|
+| `id` | Unique user ID |
+| `email` | Unique email address |
+| `password_hash` | Bcrypt password hash |
+| `created_at` | Account creation timestamp |
+
+### Notes
+
+| Column | Description |
+|---|---|
+| `id` | Unique note ID |
+| `title` | Note title |
+| `body` | Note content |
+| `created_at` | Note creation timestamp |
+| `user_id` | ID of the note owner |
+
+## Authentication Testing
+
+The following tests were performed:
+
+| Test Case | Result |
+|---|---|
+| User signup | Pass |
+| Successful login | Pass |
+| Invalid password login | Pass |
+| Session persistence after page reload | Pass |
+| Session persistence after closing and reopening browser tab | Pass |
+| Logout and session invalidation | Pass |
+| Protected route access after logout | Pass |
+| Session invalidation after backend restart | Pass |
+| User profile displays authenticated user details | Pass |
+| Cross-user note read access | Pass – Denied |
+| Cross-user note update access | Pass – Denied |
+| Cross-user note delete access | Pass – Denied |
+
+## Additional Technology Used
+
+- bcryptjs
+- express-session
+- React Context API
+- React Router
+- PostgreSQL foreign keys and unique constraints

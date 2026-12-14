@@ -1,21 +1,32 @@
-// NotesContext manages shared notes state across pages.
-// NotesList reads from it; CreateNote/EditNote write to it.
-// This eliminates artificial delays when creating or deleting notes.
+
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { fetchNotes, createNote, updateNote, deleteNote as apiDeleteNote } from '../api/notes';
+import { fetchNotes, deleteNote as apiDeleteNote } from '../api/notes';
+import { useAuth } from './AuthContext';
 
 const NotesContext = createContext(null);
 
 export const NotesProvider = ({ children }) => {
+  const { user, loading: authLoading } = useAuth();
+
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Fetch all notes on mount
   useEffect(() => {
+    if (authLoading) return;
+
+    if (!user) {
+      setNotes([]);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     const loadNotes = async () => {
       try {
         setLoading(true);
+        setError(null);
+
         const data = await fetchNotes();
         setNotes(data);
       } catch (err) {
@@ -24,33 +35,30 @@ export const NotesProvider = ({ children }) => {
         setLoading(false);
       }
     };
+
     loadNotes();
-  }, []);
+  }, [user, authLoading]);
 
-  // Add a newly created note to state immediately
   const addNote = useCallback((newNote) => {
-    setNotes((prev) => [newNote, ...prev].sort((a, b) => {
-      return new Date(b.created_at) - new Date(a.created_at);
-    }));
+    setNotes((prev) => [newNote, ...prev].sort(
+      (a, b) => new Date(b.created_at) - new Date(a.created_at)
+    ));
   }, []);
 
-  // Remove a deleted note from state immediately
   const removeNote = useCallback((id) => {
     setNotes((prev) => prev.filter((note) => note.id !== id));
   }, []);
 
-  // Update a note in state immediately
   const updateNoteInState = useCallback((updatedNote) => {
     setNotes((prev) =>
       prev.map((note) =>
         note.id === updatedNote.id ? updatedNote : note
-      ).sort((a, b) => {
-        return new Date(b.created_at) - new Date(a.created_at);
-      })
+      ).sort((a, b) =>
+        new Date(b.created_at) - new Date(a.created_at)
+      )
     );
   }, []);
 
-  // Delete a note via API and remove from state on success
   const deleteNote = useCallback(async (id) => {
     try {
       await apiDeleteNote(id);
@@ -59,11 +67,11 @@ export const NotesProvider = ({ children }) => {
     } catch (err) {
       throw new Error(err.message || 'Failed to delete note');
     }
-  }, [apiDeleteNote, removeNote]);
+  }, [removeNote]);
 
   const value = {
     notes,
-    loading,
+    loading: authLoading || loading,
     error,
     addNote,
     updateNote: updateNoteInState,
@@ -77,12 +85,13 @@ export const NotesProvider = ({ children }) => {
   );
 };
 
-// Custom hook to use notes context
 export const useNotes = () => {
   const context = useContext(NotesContext);
+
   if (!context) {
     throw new Error('useNotes must be used within a NotesProvider');
   }
+
   return context;
 };
 

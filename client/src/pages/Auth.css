@@ -1,0 +1,95 @@
+
+.auth-container {
+  width: 100%;
+  max-width: 420px;
+  margin: 65px auto;
+  padding: 35px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 25px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+}
+
+.auth-container h1 {
+  margin: 0 0 25px;
+  color: #1e293b;
+  font-size: 30px;
+  text-align: center;
+}
+
+.auth-container form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-container input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font-size: 15px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.auth-container input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.auth-container button {
+  padding: 10px 20px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-block;
+  width: auto;
+  margin-top: 16px;
+}
+
+.auth-container button:hover {
+  background: #1d4ed8;
+}
+
+.auth-container button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.auth-container > p {
+  margin-top: 22px;
+  text-align: center;
+  color: #475569;
+}
+
+.auth-container a {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.auth-error,
+.auth-success {
+  margin: 0;
+  font-size: 14px;
+}
+
+.auth-error {
+  color: #dc2626;
+}
+
+.auth-success {
+  color: #16a34a;
+}
+
+@media (max-width: 480px) {
+  .auth-container {
+    width: calc(100% - 32px);
+    margin: 35px auto;
+    padding: 25px 20px;
+  }
+}
