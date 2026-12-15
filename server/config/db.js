@@ -3,16 +3,61 @@
 const { Pool } = require('pg');
 
 // Import dotenv to load environment variables from the .env file
-require('dotenv').config();
+require('dotenv').config({ path: require('path').resolve(__dirname, '..', '.env') });
 
-// Create a new Pool instance using environment variables for connection settings
-// We never hardcode credentials — they come from .env via process.env
+const databaseUrl = process.env.DATABASE_URL && process.env.DATABASE_URL.trim();
+let poolConfig;
+
+if (databaseUrl) {
+  let hostedDatabase = false;
+
+  try {
+    const url = new URL(databaseUrl);
+    const sslMode = url.searchParams.get('sslmode');
+    hostedDatabase =
+      url.hostname.toLowerCase().includes('neon.tech') ||
+      sslMode === 'require' ||
+      sslMode === 'verify-full';
+  } catch {
+    hostedDatabase = false;
+  }
+
+  poolConfig = {
+    connectionString: databaseUrl,
+    ...(hostedDatabase
+      ? { ssl: { rejectUnauthorized: true } }
+      : {}),
+  };
+} else {
+  const requiredDbVariables = ['DB_USER', 'DB_HOST', 'DB_NAME', 'DB_PASSWORD'];
+  const missingDbVariables = requiredDbVariables.filter(
+    (variableName) => !process.env[variableName]
+  );
+
+  if (missingDbVariables.length > 0) {
+    throw new Error(
+      `Missing required environment variable(s): ${missingDbVariables.join(', ')}`
+    );
+  }
+
+  poolConfig = {
+    user: process.env.DB_USER,
+    host: process.env.DB_HOST,
+    database: process.env.DB_NAME,
+    password: process.env.DB_PASSWORD,
+    port: Number(process.env.DB_PORT || 5432),
+  };
+}
+
 const pool = new Pool({
-  user: process.env.DB_USER,          // PostgreSQL username (e.g., postgres)
-  host: process.env.DB_HOST,          // Database server host (e.g., localhost)
-  database: process.env.DB_NAME,      // Database name (e.g., scribe)
-  password: process.env.DB_PASSWORD,  // PostgreSQL user password (from .env, never hardcoded)
-  port: process.env.DB_PORT || 5432,  // PostgreSQL port (default 5432)
+  ...poolConfig,
+  max: 20,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 10000,
+});
+
+pool.on('error', (error) => {
+  console.error('Unexpected PostgreSQL pool error:', error.message);
 });
 
 // Export the pool so other files (like server.js or future route files) can use it

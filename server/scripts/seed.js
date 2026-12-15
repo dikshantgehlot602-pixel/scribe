@@ -1,10 +1,10 @@
-
-// Database seed script for Scribe
-// Generates 400 sample notes for search and filtering tests.
-
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
 const pool = require('../config/db');
 
-const USER_EMAIL = 'testuser@example.com';
+const migrationsDirectory = path.resolve(__dirname, '..', 'migrations');
 const TOTAL_NOTES = 400;
 
 const categories = [
@@ -32,7 +32,7 @@ const categories = [
     bodies: [
       'Revised important concepts and practiced programming examples.',
       'Reviewed lessons, completed exercises, and prepared study material.',
-      'Created revision notes and listed topics for further practice.',
+      'Created revision notes and listed topics for further review.',
     ],
   },
   {
@@ -75,114 +75,238 @@ const categories = [
     name: 'Projects',
     titles: ['Website Development', 'API Documentation', 'Bug Tracking', 'Feature Planning', 'Deployment Notes'],
     bodies: [
-      'Reviewed application features, API endpoints, and development tasks.',
+      'Reviewed application features, API endpoints, and deployment tasks.',
       'Recorded bugs and prepared a list of fixes for the next update.',
-      'Planned implementation details and reviewed deployment requirements.',
+      'Planned implementation details and reviewed feature requirements.',
     ],
   },
 ];
 
+function getRequiredMigrations() {
+  return fs.readdirSync(migrationsDirectory)
+    .filter((fileName) => /^\d+_.+\.sql$/.test(fileName))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .map((fileName) => {
+      const sql = fs.readFileSync(path.join(migrationsDirectory, fileName));
+      return {
+        name: fileName,
+        checksum: crypto.createHash('sha256').update(sql).digest('hex'),
+      };
+    });
+}
+
+async function verifyMigrations(client) {
+  const tableResult = await client.query(
+    "SELECT to_regclass('public.schema_migrations') AS name"
+  );
+  if (!tableResult.rows[0].name) {
+    throw new Error('Required migrations have not been applied: schema_migrations is missing');
+  }
+
+  const trackedResult = await client.query(
+    'SELECT name, checksum FROM schema_migrations'
+  );
+  const tracked = new Map(
+    trackedResult.rows.map((row) => [row.name, row.checksum])
+  );
+
+  for (const migration of getRequiredMigrations()) {
+    if (!tracked.has(migration.name)) {
+      throw new Error(`Required migration is not applied: ${migration.name}`);
+    }
+    if (!tracked.get(migration.name)) {
+      throw new Error(`Required migration has no checksum: ${migration.name}`);
+    }
+    if (tracked.get(migration.name) !== migration.checksum) {
+      throw new Error(`Required migration checksum mismatch: ${migration.name}`);
+    }
+  }
+}
+
 async function seed() {
+  const demoEmail = process.env.SEED_DEMO_EMAIL;
+  const demoPassword = process.env.SEED_DEMO_PASSWORD;
+
+  if (!demoEmail || typeof demoEmail !== 'string') {
+    throw new Error('Missing required environment variable: SEED_DEMO_EMAIL');
+  }
+  if (!demoPassword || typeof demoPassword !== 'string' || demoPassword.length < 8) {
+    throw new Error(
+      'Missing or invalid environment variable: SEED_DEMO_PASSWORD'
+    );
+  }
+
+  const normalizedEmail = demoEmail.trim().toLowerCase();
+
   let client;
   let transactionStarted = false;
 
   try {
     client = await pool.connect();
+    await verifyMigrations(client);
 
-    // Find the existing test user.
-    const userResult = await client.query(
-      'SELECT id FROM users WHERE email = $1',
-      [USER_EMAIL]
+    const existingUser = await client.query(
+      'SELECT id, password_hash FROM users WHERE email = $1',
+      [normalizedEmail]
     );
 
-    if (userResult.rows.length === 0) {
-      throw new Error(`User ${USER_EMAIL} was not found.`);
-    }
+    let userId;
+    let insertedDemoUser = false;
 
-    const userId = userResult.rows[0].id;
-
-    await client.query('BEGIN');
-    transactionStarted = true;
-
-    // Prevent duplicate seed data on repeated runs.
-    const existingResult = await client.query(
-      `SELECT COUNT(*) AS count
-       FROM notes
-       WHERE user_id = $1
-       AND title LIKE 'Scribe Seed %'`,
-      [userId]
-    );
-
-    const existingCount = Number(existingResult.rows[0].count);
-
-    if (existingCount > 0) {
-      await client.query('ROLLBACK');
-      transactionStarted = false;
-
-      console.log(
-        `Seed data already exists (${existingCount} notes). Skipping insertion.`
+    if (existingUser.rows.length > 0) {
+      const passwordMatches = await bcrypt.compare(
+        demoPassword,
+        existingUser.rows[0].password_hash
       );
-      return;
+      if (!passwordMatches) {
+        console.log(
+          'Demo account already exists with a different password. Existing account and data were not changed.'
+        );
+        return;
+      }
+      userId = existingUser.rows[0].id;
+    } else {
+      const passwordHash = await bcrypt.hash(demoPassword, 12);
+      await client.query('BEGIN');
+      transactionStarted = true;
+
+      const inserted = await client.query(
+        `INSERT INTO users (email, password_hash)
+         VALUES ($1, $2)
+         ON CONFLICT (email) DO NOTHING
+         RETURNING id`,
+        [normalizedEmail, passwordHash]
+      );
+
+      if (inserted.rows.length > 0) {
+        userId = inserted.rows[0].id;
+        insertedDemoUser = true;
+      } else {
+        const concurrentUser = await client.query(
+          'SELECT id, password_hash FROM users WHERE email = $1',
+          [normalizedEmail]
+        );
+        if (concurrentUser.rows.length === 0) {
+          throw new Error('Unable to resolve the demo account');
+        }
+        const matches = await bcrypt.compare(
+          demoPassword,
+          concurrentUser.rows[0].password_hash
+        );
+        if (!matches) {
+          throw new Error(
+            'Demo account already exists with a different password'
+          );
+        }
+        userId = concurrentUser.rows[0].id;
+      }
     }
 
-    const values = [];
-    const placeholders = [];
+    if (!transactionStarted) {
+      await client.query('BEGIN');
+      transactionStarted = true;
+    }
+
+    const tagIds = new Map();
+    for (const category of categories) {
+      const tagResult = await client.query(
+        `INSERT INTO tags (name)
+         VALUES ($1)
+         ON CONFLICT (name) DO NOTHING
+         RETURNING id`,
+        [category.name]
+      );
+
+      let tagId;
+      if (tagResult.rows.length > 0) {
+        tagId = tagResult.rows[0].id;
+      } else {
+        const existingTag = await client.query(
+          'SELECT id FROM tags WHERE name = $1',
+          [category.name]
+        );
+        if (existingTag.rows.length === 0) {
+          throw new Error(`Unable to resolve seed tag: ${category.name}`);
+        }
+        tagId = existingTag.rows[0].id;
+      }
+      tagIds.set(category.name, tagId);
+    }
+
+    let insertedNotes = 0;
+    let linkedRelations = 0;
 
     for (let i = 0; i < TOTAL_NOTES; i++) {
       const category = categories[i % categories.length];
       const categoryIndex = Math.floor(i / categories.length);
-
       const title = `Scribe Seed [${category.name}] - ${
         category.titles[categoryIndex % category.titles.length]
       } ${String(i + 1).padStart(3, '0')}`;
-
-      const body = `${
-        category.bodies[categoryIndex % category.bodies.length]
-      } Sample reference number ${i + 1}. This note is included for search, filtering, and pagination testing.`;
-
-      // Spread creation dates across approximately six months.
+      const body = `${category.bodies[categoryIndex % category.bodies.length]
+        } Sample reference number ${i + 1}.`;
       const daysAgo = (i * 37) % 181;
       const createdAt = new Date(
         Date.now() - daysAgo * 24 * 60 * 60 * 1000
       ).toISOString();
 
-      const offset = i * 4;
-
-      placeholders.push(
-        `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4})`
+      const noteResult = await client.query(
+        `INSERT INTO notes (title, body, created_at, user_id)
+         SELECT $1::varchar(255), $2::text, $3::timestamp, $4::integer
+         WHERE NOT EXISTS (
+           SELECT 1 FROM notes
+           WHERE user_id = $4::integer AND title = $1::varchar(255)
+         )
+         RETURNING id`,
+        [title, body, createdAt, userId]
       );
 
-      values.push(userId, title, body, createdAt);
-    }
+      let noteId;
+      if (noteResult.rows.length > 0) {
+        noteId = noteResult.rows[0].id;
+        insertedNotes += 1;
+      } else {
+        const existingNote = await client.query(
+          'SELECT id FROM notes WHERE user_id = $1 AND title = $2',
+          [userId, title]
+        );
+        if (existingNote.rows.length === 0) {
+          throw new Error('Unable to resolve an existing seed note');
+        }
+        noteId = existingNote.rows[0].id;
+      }
 
-    // Insert all 400 notes in one database query.
-    await client.query(
-      `INSERT INTO notes (user_id, title, body, created_at)
-       VALUES ${placeholders.join(', ')}`,
-      values
-    );
+      const relationResult = await client.query(
+        `INSERT INTO note_tags (note_id, tag_id)
+         VALUES ($1, $2)
+         ON CONFLICT (note_id, tag_id) DO NOTHING`,
+        [noteId, tagIds.get(category.name)]
+      );
+      linkedRelations += relationResult.rowCount || 0;
+    }
 
     await client.query('COMMIT');
     transactionStarted = false;
 
-    console.log(`Successfully inserted ${TOTAL_NOTES} sample notes.`);
-    console.log(`Assigned to: ${USER_EMAIL}`);
-    console.log('Dates are spread across approximately six months.');
-    console.log('Existing notes were not modified or deleted.');
-  } catch (err) {
-    if (client && transactionStarted) {
-      await client.query('ROLLBACK');
+    if (insertedNotes === 0 && !insertedDemoUser) {
+      console.log('Seed data already exists. No duplicate records were created.');
+    } else {
+      console.log(
+        `Seed completed successfully: ${insertedNotes} sample notes added.`
+      );
     }
-
-    console.error('Error seeding database:', err.message);
+  } catch (error) {
+    if (client && transactionStarted) {
+      try {
+        await client.query('ROLLBACK');
+      } catch (rollbackError) {
+        console.error('Rollback failed:', rollbackError.message);
+      }
+    }
+    console.error('Seed failed:', error.message);
     process.exitCode = 1;
   } finally {
-    if (client) {
-      client.release();
-    }
-
+    if (client) client.release();
     await pool.end();
-    console.log('Database connection closed.');
   }
 }
 

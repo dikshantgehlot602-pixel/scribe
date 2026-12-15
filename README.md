@@ -204,26 +204,83 @@ The database must contain the tables required by the application:
 
 **Important:** Use the complete database schema matching the current application version. Do not execute an outdated schema over an existing database, as it may not contain the authentication and tagging tables or columns.
 
+### Database migrations
+
+Migration SQL files are stored in `server/migrations/` in numerical filename order:
+
+- `001_create_users.sql`
+- `002_create_notes.sql`
+- `003_create_tags.sql`
+- `004_create_note_tags.sql`
+- `005_add_note_tag_indexes.sql`
+- `006_align_notes_foreign_key.sql`
+
+From the `server` directory, apply pending PostgreSQL migrations:
+
+```powershell
+npm run migrate
+```
+
+To inspect migration status without changing the database:
+
+```powershell
+npm run migrate:status
+```
+
+Each migration and its `schema_migrations` record are committed atomically. Re-running migrations skips applied migrations and does not delete or truncate existing data. A PostgreSQL advisory lock prevents concurrent migration runners.
+
+Every migration is tracked with a SHA-256 checksum. If an applied migration file changes, the runner stops with a checksum-mismatch error and never updates the old checksum. Applied migration files must never be edited.
+
+Legacy `schema_migrations` rows that do not have checksums are baselined only after required tables, columns, types, NOT NULL behavior, primary keys, foreign keys, unique constraints, and indexes are verified. Baseline updates occur transactionally and do not rerun migration SQL.
+
+When adding a new migration:
+
+1. Create the next numbered SQL file in `server/migrations/`.
+2. Use PostgreSQL-compatible, additive SQL whenever existing data must be preserved.
+3. Use `IF NOT EXISTS` for objects that may already exist.
+4. Never edit or rename an already-applied migration.
+5. Run `npm run migrate` on a separate test database first.
+6. Run `npm run migrate:status` and confirm every migration has a matching checksum.
+
+Migration verification completed with a fresh PostgreSQL database and existing PostgreSQL databases. Repeat runs reported no pending migrations. Existing application counts remained unchanged: 3 users, 401 notes, 8 tags, and 400 note-tag relationships. Checksum mismatch rejection, advisory-lock rejection, failed-migration rollback, foreign-key alignment, and read-only status behavior were also verified.
+
 ## Seed Sample Notes
 
-Scribe includes a seed script that inserts 400 sample notes for search and filtering performance testing.
+Scribe includes an idempotent PostgreSQL seed script that creates a dedicated demo account and 400 sample notes.
 
-Run:
+First configure the demo account variables in `server/.env`:
+
+```env
+SEED_DEMO_EMAIL=<your-demo-account-email>
+SEED_DEMO_PASSWORD=<your-demo-account-password>
+```
+
+Run migrations before seeding:
 
 ```powershell
 cd server
+npm run migrate
 npm run seed
 ```
 
-### Seed Script Behavior
+The seed script:
 
-- Inserts 400 sample notes for the configured test user.
-- Uses eight categories: Work, Personal, Study, Finance, Ideas, Travel, Fitness, and Projects.
-- Distributes sample note dates across approximately six months.
-- Assigns category tags to the seeded notes.
-- Skips insertion if the seed notes already exist.
-- Does not delete or overwrite existing notes.
-- Uses parameterized SQL queries.
+- Verifies that all migration files are applied and their checksums match.
+- Creates the demo account only if the configured email is not already present.
+- Uses bcryptjs with 12 salt rounds for a new demo password.
+- Never overwrites an existing user's password or account data.
+- Inserts or restores only the 400 missing demo note records for the demo account.
+- Inserts eight category tags and note-tag relationships safely.
+- Uses parameterized SQL inside one database transaction.
+- Rolls back all seed changes if an operation fails.
+- Skips seeding if the existing demo account password does not match the configured password.
+- Avoids duplicate demo notes and relationships when run repeatedly.
+
+Do not use real credentials in README or `.env.example`. Keep the real demo password only in the local, ignored `server/.env`.
+
+Seed verification was performed against isolated PostgreSQL databases. Empty-database seeding created one demo user, 400 notes, eight tags, and 400 note-tag relationships; repeat execution created no duplicates. The same bcrypt verification used by application login authenticated the demo password successfully.
+
+Populated-database testing preserved the existing user and note and repeat execution remained idempotent. A deliberate isolated trigger failure rolled back all seed changes, leaving users, notes, tags, and note-tag relationships at zero in that test database. The working database was not seeded and remained at 3 users, 401 notes, 8 tags, and 400 note-tag relationships.
 
 ## Running the Application
 
