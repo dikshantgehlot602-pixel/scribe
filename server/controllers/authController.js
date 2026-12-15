@@ -1,6 +1,13 @@
 
 const pool = require('../config/db');
 const bcrypt = require('bcryptjs');
+const isProduction = process.env.NODE_ENV === 'production';
+const logoutCookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? 'none' : 'lax',
+  path: '/',
+};
 
 const signup = async (req, res) => {
   try {
@@ -111,12 +118,7 @@ const logout = (req, res) => {
       return res.status(500).json({ error: 'Unable to logout' });
     }
 
-    res.clearCookie('connect.sid', {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-      path: '/',
-    });
+    res.clearCookie('connect.sid', logoutCookieOptions);
 
     res.status(200).json({ message: 'Logout successful' });
   });

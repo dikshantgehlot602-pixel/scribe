@@ -11,6 +11,14 @@ const authRoutes = require('./routes/auth');
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
+app.set('trust proxy', 1);
+const isProduction = process.env.NODE_ENV === 'production';
+const sessionCookieOptions = {
+  httpOnly: true,
+  secure: isProduction,
+  sameSite: isProduction ? 'none' : 'lax',
+  maxAge: 24 * 60 * 60 * 1000,
+};
 
 if (!process.env.SESSION_SECRET) {
   throw new Error('Missing required environment variable: SESSION_SECRET');
@@ -29,12 +37,7 @@ app.use(session({
   secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    secure: false,
-    sameSite: 'lax',
-    maxAge: 24 * 60 * 60 * 1000,
-  },
+  cookie: sessionCookieOptions,
 }));
 
 pool.query('SELECT NOW()')
