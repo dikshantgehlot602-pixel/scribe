@@ -1,3 +1,4 @@
+
 /* App-specific styles */
 
 /* Navbar */
@@ -35,8 +36,142 @@
 .notes-grid {
   display: grid;
   gap: 1.5rem;
-  margin-top: 1rem;
+  margin-top: 1.5rem;
   width: 100%;
+}
+
+/* Search and Filters */
+.notes-filters {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 1.5rem;
+  margin: 1.5rem 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.filter-group > label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.filter-group input[type="search"],
+.filter-group input[type="date"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #111827;
+  font-family: inherit;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.filter-group input[type="search"]:focus,
+.filter-group input[type="date"]:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Tag Filters */
+.tag-filter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.tag-filter-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  color: #374151;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.tag-filter-option:hover {
+  background-color: #eff6ff;
+  border-color: #93c5fd;
+}
+
+.tag-filter-option input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+
+.tag-filter-option:has(input:checked) {
+  background-color: #eff6ff;
+  border-color: #2563eb;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+/* Date Filters */
+.date-filter-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+/* Filter Actions */
+.filter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.results-count {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.95rem;
+}
+
+.results-count strong {
+  color: #111827;
+  font-size: 1.05rem;
+}
+
+.btn-secondary {
+  background-color: #f3f4f6;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  padding: 0.65rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background-color: #e5e7eb;
 }
 
 /* Note Form Container */
@@ -106,7 +241,7 @@
   margin-top: 1rem;
 }
 
-/* Responsive adjustments for App components */
+/* Responsive adjustments */
 @media (max-width: 639px) {
   .navbar-content {
     padding: 0 1rem;
@@ -118,6 +253,33 @@
 
   .notes-grid {
     gap: 1rem;
+  }
+
+  .notes-filters {
+    padding: 1rem;
+    gap: 1rem;
+  }
+
+  .date-filter-row {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .filter-actions .btn-secondary {
+    width: 100%;
+  }
+
+  .tag-filter-list {
+    gap: 0.5rem;
+  }
+
+  .tag-filter-option {
+    padding: 0.5rem 0.7rem;
+    font-size: 0.85rem;
   }
 
   .note-form-container {

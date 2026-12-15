@@ -2,14 +2,38 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
-// Fetch all notes
-export const fetchNotes = async () => {
-  const response = await fetch(`${API_BASE_URL}/notes`, {
+// Fetch notes with search, multiple tags and date filters
+export const fetchNotes = async (filters = {}) => {
+  const params = new URLSearchParams();
+
+  if (filters.search) {
+    params.set('search', filters.search);
+  }
+
+  // Get selected tags from frontend filters
+  const tags = Array.isArray(filters.tags)
+    ? filters.tags
+    : filters.tag
+      ? [filters.tag]
+      : [];
+
+  tags.forEach((tag) => {
+    params.append('tag', tag);
+  });
+
+  if (filters.from) params.set('from', filters.from);
+  if (filters.to) params.set('to', filters.to);
+
+  const queryString = params.toString();
+  const url = `${API_BASE_URL}/notes${queryString ? `?${queryString}` : ''}`;
+
+  const response = await fetch(url, {
     credentials: 'include',
   });
 
   if (!response.ok) {
-    throw new Error('Failed to fetch notes');
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'Failed to fetch notes');
   }
 
   return response.json();

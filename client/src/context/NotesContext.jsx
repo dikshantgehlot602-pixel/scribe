@@ -1,5 +1,13 @@
 
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+} from 'react';
+import { useSearchParams } from 'react-router-dom';
+
 import { fetchNotes, deleteNote as apiDeleteNote } from '../api/notes';
 import { useAuth } from './AuthContext';
 
@@ -7,10 +15,14 @@ const NotesContext = createContext(null);
 
 export const NotesProvider = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
+  const [searchParams] = useSearchParams();
 
   const [notes, setNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // URL filters ko read karo
+  const queryString = searchParams.toString();
 
   useEffect(() => {
     if (authLoading) return;
@@ -27,7 +39,16 @@ export const NotesProvider = ({ children }) => {
         setLoading(true);
         setError(null);
 
-        const data = await fetchNotes();
+        const params = new URLSearchParams(queryString);
+
+        const filters = {
+          search: params.get('search') || '',
+          tags: params.getAll('tag'),
+          from: params.get('from') || '',
+          to: params.get('to') || '',
+        };
+
+        const data = await fetchNotes(filters);
         setNotes(data);
       } catch (err) {
         setError(err.message || 'Failed to load notes');
@@ -37,12 +58,14 @@ export const NotesProvider = ({ children }) => {
     };
 
     loadNotes();
-  }, [user, authLoading]);
+  }, [user, authLoading, queryString]);
 
   const addNote = useCallback((newNote) => {
-    setNotes((prev) => [newNote, ...prev].sort(
-      (a, b) => new Date(b.created_at) - new Date(a.created_at)
-    ));
+    setNotes((prev) =>
+      [newNote, ...prev].sort(
+        (a, b) => new Date(b.created_at) - new Date(a.created_at)
+      )
+    );
   }, []);
 
   const removeNote = useCallback((id) => {
@@ -51,11 +74,11 @@ export const NotesProvider = ({ children }) => {
 
   const updateNoteInState = useCallback((updatedNote) => {
     setNotes((prev) =>
-      prev.map((note) =>
-        note.id === updatedNote.id ? updatedNote : note
-      ).sort((a, b) =>
-        new Date(b.created_at) - new Date(a.created_at)
-      )
+      prev
+        .map((note) => note.id === updatedNote.id ? updatedNote : note)
+        .sort(
+          (a, b) => new Date(b.created_at) - new Date(a.created_at)
+        )
     );
   }, []);
 

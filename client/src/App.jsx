@@ -22,10 +22,10 @@ import './App.css';
 
 const App = () => {
   return (
-    <AuthProvider>
-      <NotesProvider>
-        <ToastProvider>
-          <BrowserRouter>
+    <BrowserRouter>
+      <AuthProvider>
+        <NotesProvider>
+          <ToastProvider>
             <div className="app">
               <Navbar />
 
@@ -86,10 +86,10 @@ const App = () => {
 
               <Toast />
             </div>
-          </BrowserRouter>
-        </ToastProvider>
-      </NotesProvider>
-    </AuthProvider>
+          </ToastProvider>
+        </NotesProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 };
 

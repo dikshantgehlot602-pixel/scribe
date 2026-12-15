@@ -1,19 +1,45 @@
-
 # Scribe – Full Stack Notes Application
 
-Scribe is a full-stack notes application that allows users to create, view, edit, and delete notes. It is built using React.js, Node.js, Express.js, and PostgreSQL.
+Scribe is a full-stack notes application built using React.js, Node.js, Express.js, and PostgreSQL. It allows authenticated users to create, manage, search, and filter their personal notes. It also includes a Profile Card Generator with shareable profile URLs.
 
 ## Project Features
 
+### Notes Management
 - Create notes with a title and body.
 - View all saved notes.
 - Edit existing notes.
 - Delete notes with a confirmation dialog.
 - Display notes in newest-first order.
 - Show success and error toast notifications.
-- Update the notes list immediately after creating or deleting notes.
 - Responsive interface for desktop and mobile devices.
-- Store notes permanently in a PostgreSQL database.
+
+### Authentication & Security
+- User registration and login.
+- Secure password hashing using bcryptjs.
+- Server-side session authentication using express-session.
+- Protected notes routes.
+- Each note belongs to its authenticated user.
+- Users can only access and manage their own notes.
+- Logout functionality with server-side session destruction.
+
+### Search & Filtering
+- Search notes by title and body.
+- Case-insensitive partial text search.
+- Filter notes using multiple tags.
+- Filter notes by start and end dates.
+- Combine search, tag, and date filters.
+- Preserve filters in URL query parameters.
+- Share filtered views through their URL (authentication required).
+- Display the number of matching results.
+- Show a useful empty state when no notes match the filters.
+
+### Profile Card Generator
+- Create a profile card using a name, professional role, and link.
+- Preview changes while editing.
+- Generate a shareable profile URL.
+- Copy and share the generated URL.
+- Open shared profiles through a separate public route.
+- Handle long names and different language characters.
 
 ## Technology Stack
 
@@ -21,37 +47,43 @@ Scribe is a full-stack notes application that allows users to create, view, edit
 |---|---|
 | Frontend | React.js |
 | Frontend Tool | Vite |
+| Routing | React Router |
+| State Management | React Context API |
 | Backend | Node.js |
 | Backend Framework | Express.js |
 | Database | PostgreSQL |
-| API Communication | REST API (HTTP) |
 | Database Library | node-postgres (pg) |
+| Authentication | express-session |
+| Password Hashing | bcryptjs |
+| API Communication | REST API |
 
 ## Why I Chose This Stack
 
 I chose React.js, Node.js, Express.js, and PostgreSQL to gain practical experience in full-stack web development.
 
-This stack helps me understand how a frontend communicates with a backend, how REST APIs work, and how relational databases store and manage application data.
+This stack helped me understand frontend-backend communication, REST API development, authentication, relational database management, SQL queries, and application state management.
 
 ## Rendering Approach
 
-Scribe uses Client-Side Rendering (CSR). React renders the user interface in the browser and communicates with the Express backend through HTTP requests.
+Scribe uses Client-Side Rendering (CSR).
 
-I chose CSR because it helps me understand REST API integration, asynchronous data fetching, and frontend state management.
+React renders the user interface in the browser and communicates with the Express backend through HTTP requests.
+
+I chose CSR to gain practical experience with REST API integration, asynchronous data fetching, routing, and frontend state management.
 
 ## Project Architecture
 
 The application follows a three-layer architecture:
 
-1. **React Frontend:** Displays the user interface and manages application state.
-2. **Express REST API:** Handles HTTP requests, application logic, validation, and database communication.
-3. **PostgreSQL Database:** Stores notes permanently.
+1. **React Frontend:** Displays the user interface, manages application state, and handles user interactions.
+2. **Express REST API:** Handles HTTP requests, authentication, validation, application logic, and database communication.
+3. **PostgreSQL Database:** Stores user accounts, notes, tags, and note-tag relationships.
 
 **Data Flow:**
 
 React Frontend → Express REST API → PostgreSQL Database
 
-The frontend communicates with the backend through API requests. The backend handles database operations and sends responses back to the frontend.
+The frontend communicates with the backend through API requests. The backend processes requests, performs database operations, and sends responses back to the frontend.
 
 ## Project Structure
 
@@ -77,6 +109,10 @@ scribe/
     ├── index.html
     ├── package.json
     └── src/
+        ├── api/
+        ├── components/
+        ├── context/
+        └── pages/
 ```
 
 ## Prerequisites
@@ -86,6 +122,7 @@ Before running the project, make sure you have installed:
 - [Node.js](https://nodejs.org/)
 - npm (included with Node.js)
 - [PostgreSQL](https://www.postgresql.org/download/)
+- Git
 
 ## Installation
 
@@ -114,29 +151,7 @@ npm install
 
 ## Database Configuration
 
-### 1. Create Backend Environment Variables
-
-Create a `.env` file inside the `server` directory:
-
-```env
-DB_USER=postgres
-DB_HOST=localhost
-DB_NAME=scribe
-DB_PASSWORD=your_postgres_password
-DB_PORT=5432
-```
-
-Replace `your_postgres_password` with your local PostgreSQL password.
-
-### 2. Create Frontend Environment Variables
-
-Create a `.env` file inside the `client` directory:
-
-```env
-VITE_API_BASE_URL=http://localhost:5000/api
-```
-
-### 3. Create the PostgreSQL Database
+### 1. Create the PostgreSQL Database
 
 Connect to PostgreSQL:
 
@@ -156,28 +171,42 @@ Connect to the database:
 \c scribe
 ```
 
-### 4. Create the Notes Table
+### 2. Configure Backend Environment Variables
 
-Run the existing `server/schema.sql` file using:
+Create a `.env` file inside the `server` directory:
 
-```powershell
-psql -U postgres -d scribe -f "server/schema.sql"
+```env
+DB_USER=postgres
+DB_HOST=localhost
+DB_NAME=scribe
+DB_PASSWORD=your_postgres_password
+DB_PORT=5432
 ```
 
-Alternatively, execute the following SQL:
+Replace `your_postgres_password` with your local PostgreSQL password.
 
-```sql
-CREATE TABLE notes (
-    id SERIAL PRIMARY KEY,
-    title VARCHAR(255) NOT NULL,
-    body TEXT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+### 3. Configure Frontend Environment Variables
+
+Create a `.env` file inside the `client` directory:
+
+```env
+VITE_API_BASE_URL=http://localhost:5000/api
 ```
+
+### 4. Database Schema
+
+The database must contain the tables required by the application:
+
+- `users` – Stores registered user accounts.
+- `notes` – Stores notes and their owner IDs.
+- `tags` – Stores available note tags.
+- `note_tags` – Connects notes with their assigned tags.
+
+**Important:** Use the complete database schema matching the current application version. Do not execute an outdated schema over an existing database, as it may not contain the authentication and tagging tables or columns.
 
 ## Seed Sample Notes
 
-Scribe includes a seed script that inserts five sample notes into the database.
+Scribe includes a seed script that inserts 400 sample notes for search and filtering performance testing.
 
 Run:
 
@@ -188,11 +217,13 @@ npm run seed
 
 ### Seed Script Behavior
 
-- Inserts five sample notes when the notes table is empty.
-- Skips insertion if notes already exist.
+- Inserts 400 sample notes for the configured test user.
+- Uses eight categories: Work, Personal, Study, Finance, Ideas, Travel, Fitness, and Projects.
+- Distributes sample note dates across approximately six months.
+- Assigns category tags to the seeded notes.
+- Skips insertion if the seed notes already exist.
 - Does not delete or overwrite existing notes.
 - Uses parameterized SQL queries.
-- Closes the database connection after execution.
 
 ## Running the Application
 
@@ -224,229 +255,127 @@ Open the frontend URL in your browser to use Scribe.
 
 ## API Endpoints
 
+### Notes API
+
 All note endpoints are available under `/api/notes`.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | Check backend server |
-| GET | `/api/notes` | Fetch all notes |
+| GET | `/api/notes` | Fetch notes with optional search and filters |
 | POST | `/api/notes` | Create a new note |
 | GET | `/api/notes/:id` | Fetch a single note |
 | PUT | `/api/notes/:id` | Update an existing note |
 | DELETE | `/api/notes/:id` | Delete a note |
 
-The notes list is returned in newest-first order.
+### Search and Filter Query Parameters
 
-## Production Build
+The notes GET endpoint supports:
 
-To create a production build of the frontend:
+| Parameter | Description |
+|---|---|
+| `search` | Search note titles and bodies |
+| `tag` | Filter by tag; can be repeated for multiple tags |
+| `from` | Filter notes from a date |
+| `to` | Filter notes up to a date |
 
-```powershell
-cd client
-npm run build
+Example:
+
+```text
+/api/notes?search=meeting&tag=Work&tag=Study&from=2026-12-01&to=2026-12-15
 ```
 
-The generated production files are available in the `client/dist` directory.
+Search matches the title or body. When multiple tags are selected, a note can match any selected tag. Search, tag filtering, and date filtering are combined.
 
-## Security and Configuration
-
-- Database credentials are stored in environment variables.
-- `.env` files must not be committed to GitHub.
-- `.gitignore` excludes environment files and `node_modules`.
-- Backend database queries use parameterized SQL queries.
-- The frontend communicates with PostgreSQL only through the backend API.
-
-## Learning Outcomes
-
-Through this project, I gained practical experience with:
-
-- Building a React application using Vite.
-- Creating REST APIs with Node.js and Express.js.
-- Connecting an Express backend to PostgreSQL.
-- Performing CRUD operations using SQL.
-- Managing frontend state and API responses.
-- Handling form validation and user interactions.
-- Implementing responsive UI components.
-- Configuring environment variables and running a full-stack application.
-
----
-
-**Project Name:** Scribe  
-**Project Type:** Full Stack Notes Application  
-**Frontend:** React.js + Vite  
-**Backend:** Node.js + Express.js  
-**Database:** PostgreSQL
-
----
-
-# Task 2 – Profile Card Generator
-
-## Overview
-
-Added a Profile Card Generator feature to the existing Scribe application.
-
-Users can enter their name, professional role, and profile link to generate a profile card with a live preview.
-
-## Features
-
-- Create a profile card using a name, role, and link.
-- Preview profile card changes live while editing.
-- Generate a shareable profile URL.
-- Copy the generated URL to share the profile.
-- Open shared profiles through a separate public route.
-- Handle long names and different language characters without breaking the card layout.
-- Hide the role section when the role field is empty.
-
-## How Sharing Works
-
-The application generates a URL using query parameters containing the profile name, role, and link.
-
-The shared profile is displayed on the `/profile-card/view` route.
-
-No account or login is required to view the shared profile. The application must be deployed with SPA route fallback configured for external users to access shared URLs.
-
-## Edge Case Testing
-
-The following test cases were performed:
-
-| Test Case | Result | Observed Behavior |
-|---|---|---|
-| 80-character name | Pass | Long name wraps without breaking the card layout. |
-| Blank role | Pass | Empty role section is hidden. |
-| Invalid link (`banana`) | Pass | Card handles the input without crashing. |
-| Devanagari name | Pass | Devanagari characters display correctly. |
-| Tamil name | Pass | Tamil characters display correctly. |
-
-## Technology Used
-
-- React
-- JavaScript
-- CSS
-- React Router
-
-## How to Access
-
-Open the Scribe application and navigate to:
-
-`/profile-card`
-
-Enter your information, preview the card, and generate a shareable URL.
-
-
----
-
-# Task 3 – Authentication & Note Ownership
-
-## Overview
-
-Added user authentication and note ownership functionality to the existing Scribe application.
-
-Users can create accounts, sign in, view their profile, and manage their own private notes.
-
-## Features
-
-- User registration with email and password.
-- Secure password hashing using bcryptjs.
-- User login with email and password.
-- Server-side session authentication using express-session.
-- Persistent login across page reloads and browser tab closures.
-- User profile page displaying the logged-in user's ID and email.
-- Logout functionality that destroys the server-side session.
-- Protected notes routes requiring authentication.
-- Each note is associated with its owner through `user_id`.
-- Users can only view, create, edit, and delete their own notes.
-- Generic login error message to avoid revealing whether an email or password is incorrect.
-
-## Authentication API Endpoints
+### Authentication API
 
 All authentication endpoints are available under `/api/auth`.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/auth/signup` | Create a new account |
-| POST | `/api/auth/login` | Sign in and create a session |
+| POST | `/api/auth/signup` | Register a new account |
+| POST | `/api/auth/login` | Log in and create a session |
 | GET | `/api/auth/me` | Get the currently authenticated user |
 | POST | `/api/auth/logout` | Destroy the current session |
 
-## Session Management
+## Authentication and Session Management
 
 Scribe uses `express-session` for server-side session management.
 
+- Passwords are hashed using bcryptjs with 12 salt rounds.
 - Session cookie name: `connect.sid` (default).
 - Session expiration: 24 hours.
-- Cookie settings: HTTP-only, SameSite=Lax.
-- Session data is stored using Express's default MemoryStore during development.
-- Closing the browser tab does not immediately destroy the session.
-- Restarting the backend server clears MemoryStore sessions, requiring users to sign in again.
+- Cookie settings: HTTP-only and SameSite=Lax.
+- The default Express MemoryStore is used during development.
+- Restarting the backend clears MemoryStore sessions, requiring users to log in again.
 - Logging out destroys the server-side session and clears the session cookie.
-
-### Session Expiration Behavior
-
-The session cookie is configured in:
-
-`server/server.js`
-
-Inside the `app.use(session({...}))` configuration, the `cookie.maxAge` setting is:
-
-```javascript
-maxAge: 24 * 60 * 60 * 1000
-```
-
-This sets the session cookie lifetime to 24 hours.
-
-When a session expires or becomes invalid, protected API requests return HTTP 401 (Authentication Required). The frontend redirects unauthenticated users to the login page.
-
-**Server restart behavior:** The default MemoryStore is temporary and does not persist sessions after the backend process restarts.
-
-## Password Security
-
-- Passwords are hashed using `bcryptjs`.
-- Password hashing uses 12 salt rounds.
-- Plaintext passwords are never stored in the database.
-- Login verifies passwords using `bcrypt.compare()`.
-- Password hashes are not returned in API responses.
-- Passwords are not intentionally logged.
 
 ## Note Ownership and Access Control
 
-The `notes` table includes a `user_id` column referencing the `users` table.
+Each note is associated with its owner through the `user_id` column in the `notes` table.
 
-Every notes API route is protected by the `requireAuth` middleware.
+All notes routes require authentication through the `requireAuth` middleware.
 
-Database queries filter notes using the authenticated user's ID.
+Database queries use the authenticated user's ID to restrict access.
 
-This ensures:
-- Users can only retrieve their own notes.
+This ensures that:
+- Users can only view their own notes.
 - Users cannot edit another user's notes.
 - Users cannot delete another user's notes.
-- Unauthorized requests cannot access protected notes endpoints.
+- Unauthenticated users cannot access protected notes endpoints.
 
-When a note does not belong to the authenticated user, the API returns `404 Note not found`.
+## Task 2 – Profile Card Generator
 
-## Database Tables
+### Overview
 
-### Users
+Added a Profile Card Generator feature to Scribe.
 
-| Column | Description |
+Users can enter their name, professional role, and profile link to generate a profile card with a live preview.
+
+### Features
+
+- Live profile card preview.
+- Shareable profile URLs using query parameters.
+- Copy generated URLs.
+- Public profile viewing through `/profile-card/view`.
+- Long-name and multilingual character handling.
+- Empty role sections are hidden.
+
+### Edge Case Testing
+
+| Test Case | Result |
 |---|---|
-| `id` | Unique user ID |
-| `email` | Unique email address |
-| `password_hash` | Bcrypt password hash |
-| `created_at` | Account creation timestamp |
+| 80-character name | Pass |
+| Blank role | Pass |
+| Invalid link (`banana`) | Pass |
+| Devanagari name | Pass |
+| Tamil name | Pass |
 
-### Notes
+### How to Access
 
-| Column | Description |
-|---|---|
-| `id` | Unique note ID |
-| `title` | Note title |
-| `body` | Note content |
-| `created_at` | Note creation timestamp |
-| `user_id` | ID of the note owner |
+Navigate to:
 
-## Authentication Testing
+`/profile-card`
 
-The following tests were performed:
+Enter the profile information, preview the card, and generate a shareable URL.
+
+## Task 3 – Authentication & Note Ownership
+
+### Overview
+
+Implemented user authentication and note ownership so users can securely manage their personal notes.
+
+### Features
+
+- User registration and login.
+- Secure password hashing using bcryptjs.
+- Server-side session authentication.
+- Protected routes.
+- User profile page.
+- Logout and session invalidation.
+- User-specific note access.
+- Generic login error messages.
+
+### Authentication Testing
 
 | Test Case | Result |
 |---|---|
@@ -463,10 +392,126 @@ The following tests were performed:
 | Cross-user note update access | Pass – Denied |
 | Cross-user note delete access | Pass – Denied |
 
-## Additional Technology Used
+## Task 4 – Search, Tags & Date Filters
 
-- bcryptjs
-- express-session
-- React Context API
-- React Router
-- PostgreSQL foreign keys and unique constraints
+### Overview
+
+Implemented advanced search and filtering functionality to help users find notes efficiently.
+
+### Features
+
+- Case-insensitive partial search across note titles and bodies.
+- Multi-select tag filtering.
+- Start-date and end-date filtering.
+- Combined search, tag, and date filters.
+- URL query parameter synchronization.
+- Shareable filtered views for authenticated users.
+- Matching result count.
+- Empty state for searches with no matching notes.
+
+### Filtering Logic
+
+- Search checks both title and body.
+- Multiple selected tags use OR logic.
+- Search, tag filtering, and date filtering use AND logic with each other.
+- Date filters include the selected start and end dates.
+
+### Testing Results
+
+| Test Case | Result |
+|---|---|
+| Search by title | Pass |
+| Search by body | Pass |
+| Case-insensitive search | Pass |
+| Partial text search | Pass |
+| Single tag filter | Pass |
+| Multiple tag filter | Pass |
+| Combined search and tag filters | Pass |
+| Start-date filter | Pass |
+| End-date filter | Pass |
+| Combined date range | Pass |
+| Invalid date validation | Pass |
+| Reversed date range validation | Pass |
+| Clear filters | Pass |
+| URL query parameter synchronization | Pass |
+| Shareable filtered URL | Pass |
+
+## Performance Measurement
+
+Search performance was measured using Chrome DevTools Network panel with a dataset of 400 sample notes.
+
+### Measured Search Request
+
+| Timing Metric | Result |
+|---|---:|
+| Queuing | 1.75 ms |
+| Stalled | 0.51 ms |
+| Request Sent | 0.34 ms |
+| Waiting for Server Response (TTFB) | 6.09 ms |
+| Content Download | 0.38 ms |
+| **Total Duration** | **9.07 ms** |
+
+The measured search request completed in approximately 9.07 milliseconds in the tested local development environment.
+
+### Scaling to 30,000 Notes
+
+For larger datasets, the application can be optimized using:
+
+- Server-side pagination to avoid loading all notes at once.
+- Database indexes on frequently queried columns.
+- PostgreSQL trigram indexes or full-text search for efficient text searches.
+- Optimized SQL queries and database filtering.
+- Efficient indexing of note-tag relationships.
+
+These approaches can help maintain search performance as the dataset grows.
+
+## Security and Configuration
+
+- Database credentials are stored in environment variables.
+- `.env` files must not be committed to GitHub.
+- `.gitignore` excludes environment files and `node_modules`.
+- Backend database queries use parameterized SQL queries.
+- Passwords are hashed before storage.
+- Protected routes require authentication.
+- Users can access only their own notes.
+- The frontend communicates with PostgreSQL only through the backend API.
+
+## Production Build
+
+To create a production build of the frontend:
+
+```powershell
+cd client
+npm run build
+```
+
+The generated production files are available in the `client/dist` directory.
+
+## Learning Outcomes
+
+Through this project, I gained practical experience with:
+
+- Building React applications using Vite.
+- Creating REST APIs with Node.js and Express.js.
+- Connecting an Express backend to PostgreSQL.
+- Performing CRUD operations using SQL.
+- Implementing user authentication and server-side sessions.
+- Hashing passwords using bcryptjs.
+- Implementing user-specific data access and authorization.
+- Building search and multi-filter functionality.
+- Working with SQL joins and relational database tables.
+- Synchronizing frontend filters with URL query parameters.
+- Managing frontend state using React Context API.
+- Handling API errors and form validation.
+- Testing edge cases and application functionality.
+- Measuring API request performance using Chrome DevTools.
+- Configuring environment variables and running a full-stack application.
+
+---
+
+**Project Name:** Scribe  
+**Project Type:** Full Stack Notes Application  
+**Frontend:** React.js + Vite  
+**Backend:** Node.js + Express.js  
+**Database:** PostgreSQL  
+**Repository:** https://github.com/dikshantgehlot602-pixel/scribe
